@@ -5,6 +5,10 @@ permalink: talks.html
 ---
 
 # Talks
+  * <div id="indics_2026"> </div>  
+   **The Unreasonable Effectiveness of Vibeproving for Bug Finding: Auditing the OCaml 5 runtime system**  
+   IndiCS 2026: Frontiers in Verification and Analysis for Concurrency, Infosys Mysore, 1 Dec 2026  
+   [\[slides (pdf)\]](slides/vibeproving_indics_2026.pdf)  
   * <div id="mbs_2026"> </div>  
    **Will machines dream of λ calculus? Functional Programming for the Age of AI**  
    MBS Seminar, CSE, IIT Madras, 1 Oct 2026  
@@ -45,6 +49,10 @@ permalink: talks.html
    **Evolving the OCaml Programming Language**  
    CS Colloquium, Krea University, Nov 2025  
    [\[slides (pdf)\]](slides/Evolution_Krea_2025.pdf) [\[slides (key)\]](slides/Evolution_Krea_2025.key)  
+  * <div id="evolution_iitm_cs1100_11_25"> </div>  
+   **Evolving the OCaml Programming Language**  
+   Guest Lecture, CS1100, IIT Madras, 5 Nov 2025  
+   [\[slides (pdf)\]](slides/Evolution_IITM_Aero_C_2025.pdf) [\[slides (key)\]](slides/Evolution_IITM_Aero_C_2025.key)  
  * <div id="evolution_iict_09_25"> </div>  
    **Evolving the OCaml Programming Language**  
    Invited Talk, Innovations in Compiler Technology, IISc, Bengaluru, Sep 2025  
