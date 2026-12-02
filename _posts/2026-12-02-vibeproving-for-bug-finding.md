@@ -66,8 +66,10 @@ Between 5 and 20 November, we filed 124 issues. 83 of them are public
 issues on [ocaml/ocaml](https://github.com/ocaml/ocaml/issues), and 41
 went through private channels. 67 of the 124 involve concurrency in
 some form: multiple domains or threads, or asynchronous callbacks such
-as signal handlers. Many of the reports include a reliable
-reproducer, which is unusual for bugs that occur this rarely.
+as signal handlers. What's surprising is that the agent was able to
+produce a reproducer that deterministically fails. I no longer have
+to go with my
+[`rr`-until-failure loop]({% post_url 2019-04-28-0000-rr-debugging %}).
 Although we used the model to prove properties of the collector, none
 of the 124 bugs was first found by a proof.
 
@@ -90,18 +92,19 @@ million lines of OCaml. OCaml 5, released in December 2022, added
 shared-memory parallelism and effect handlers to the language (the
 Multicore OCaml project that led to it started in 2014).
 
-To get there, we rewrote the runtime. It is about 60,000 lines of C
-and assembly now, most of which is the garbage collector and the
-machinery for managing domains. Every OCaml program depends on this
-code, and a bug in it shows up as a crash or as silent memory
-corruption.
+To get there, we rewrote the runtime. The runtime is about 60k lines
+of C and assembly. Much of this is the garbage collector code, the
+machinery for concurrency and parallelism, and features such as
+finalisers, ephemerons, weak references, etc. Every OCaml program
+assumes that this code is correct. A bug in the runtime may crash a
+type safe program (if you're lucky) or silently corrupt your memory.
 
 </div>
 </div>
 
 <div class="talk-segment" markdown="1">
 
-<figure class="talk-slide">
+<figure class="talk-slide" data-steps="4" tabindex="0">
   <a href="/assets/indics-2026/concurrency.jpg" aria-label="View slide at full size">
     <img src="/assets/indics-2026/concurrency.jpg" alt="Three levels of concurrency: domains run in parallel; systhreads within a domain; fibers within a thread. A suspended fiber still holds live values." width="1440" height="811" loading="lazy" decoding="async">
   </a>
@@ -120,8 +123,8 @@ handler can suspend and resume it; schedulers such as
 single thread.
 
 So at any point, each domain runs one fiber of one thread. The
-suspended fibers aren't running, but their stacks still hold live
-values, and the collector has to find them.
+suspended fibers still hold a stack, which holds live values. The
+collector will have to scan them too.
 
 </div>
 </div>
@@ -146,7 +149,7 @@ object, the location is recorded in that domain's remembered set.
 
 <div class="talk-segment" markdown="1">
 
-<figure class="talk-slide">
+<figure class="talk-slide" data-steps="4" tabindex="0">
   <a href="/assets/indics-2026/gc.jpg" aria-label="View slide at full size">
     <img src="/assets/indics-2026/gc.jpg" alt="OCaml's garbage collector: each domain allocates into its own minor heap arena; when an arena fills, all domains stop and collect their minor heaps in parallel; survivors are promoted." width="1440" height="811" loading="lazy" decoding="async">
   </a>
@@ -164,7 +167,7 @@ the survivors get promoted to the shared major heap.
 
 <div class="talk-segment" markdown="1">
 
-<figure class="talk-slide">
+<figure class="talk-slide" data-steps="5" tabindex="0">
   <a href="/assets/indics-2026/gc-cycle.jpg" aria-label="View slide at full size">
     <img src="/assets/indics-2026/gc-cycle.jpg" alt="One major cycle: sweep slices, a stop-the-world minor GC that marks roots, interleaved mark and sweep slices, short stop-the-world phase changes, and a stop-the-world section that ends the cycle." width="1440" height="811" loading="lazy" decoding="async">
   </a>
@@ -191,7 +194,7 @@ sweeps.
 
 <div class="talk-segment" markdown="1">
 
-<figure class="talk-slide">
+<figure class="talk-slide" data-steps="5" tabindex="0">
   <a href="/assets/indics-2026/marking.jpg" aria-label="View slide at full size">
     <img src="/assets/indics-2026/marking.jpg" alt="Marking runs while the program runs: the program stores a pointer to C into A, which is already scanned, then removes the other path to C; caml_modify's deletion barrier darkens the overwritten value." width="1440" height="811" loading="lazy" decoding="async">
   </a>
@@ -199,10 +202,10 @@ sweeps.
 
 <div class="talk-text" markdown="1">
 
-Marking is the textbook algorithm: start from the roots, follow the
-pointers, and mark whatever you reach. The difference is that it runs
-in small slices on every domain, while the program keeps running and
-changing the heap underneath it.
+Marking is the usual algorithm. You do a DFS from the roots. The
+difference is that it runs in small slices in every domain, with the
+program running in between, and parallel domains running their own
+OCaml code or the GC code.
 
 Consider the example on the slide. The collector has already scanned
 A. Now the program stores a pointer to C into A, and then removes the
@@ -217,7 +220,7 @@ overwrites B's field. Every `caml_modify` pays for this barrier.
 
 <div class="talk-segment" markdown="1">
 
-<figure class="talk-slide">
+<figure class="talk-slide" data-steps="5" tabindex="0">
   <a href="/assets/indics-2026/marking-over.jpg" aria-label="View slide at full size">
     <img src="/assets/indics-2026/marking-over.jpg" alt="When is marking over? A shared counter num_domains_to_mark; a domain with an empty mark stack decrements it, but a caml_modify can darken a block and count the domain back in." width="1440" height="811" loading="lazy" decoding="async">
   </a>
@@ -240,7 +243,7 @@ several such counters guarding the cycle.
 
 <div class="talk-segment" markdown="1">
 
-<figure class="talk-slide">
+<figure class="talk-slide" data-steps="4" tabindex="0">
   <a href="/assets/indics-2026/domains-change.jpg" aria-label="View slide at full size">
     <img src="/assets/indics-2026/domains-change.jpg" alt="The set of domains keeps changing: a domain can be spawned or exit mid-cycle, and a stop-the-world section must stop every current member." width="1440" height="811" loading="lazy" decoding="async">
   </a>
@@ -251,8 +254,8 @@ several such counters guarding the cycle.
 So far I've assumed a fixed set of domains. If a domain is spawned
 during a cycle, the collector has to count it in at the right point.
 If a domain exits during a cycle, the other domains take over its
-unfinished work. A stop-the-world section has to stop all the current
-domains even as the set of domains changes.
+unfinished work. A stop-the-world section stops the current set of participating domains. The notion of participating domains also
+changes with domain spawn and termination.
 
 </div>
 </div>
@@ -267,14 +270,15 @@ domains even as the set of domains changes.
 
 <div class="talk-text" markdown="1">
 
-None of this is hidden from the program, and there's more. Each of
-the features below is simple in isolation, but the bugs are in how
-they interleave. OCaml has two kinds of finalisers, weak references and ephemerons, all of which
-interact with the collector. Domains and systhreads come and go in the
+The features are complex in isolation, but we've put in enough effort
+to understand them in isolation. But it is very likely that bugs are
+there in the intersection of different features. OCaml has two kinds
+of finalisers, weak references and ephemerons, all of which
+interact with the collector. Domains and systhreads spawn and terminate in the
 middle of a cycle, and fibers get moved or dropped. Signal handlers,
-memprof callbacks, finalisers and asynchronous exceptions run at poll
-points, and any of them can allocate, raise or trigger a collection.
-So a poll point is an interleaving point even when there's only one
+memprof callbacks, finalisers and asynchronous exceptions run at any
+allocation or poll points (GC safe points), and any of them can allocate, raise or trigger a collection.
+So a safe point is an interleaving point even when there's only one
 thread. And all of this runs on relaxed memory.
 
 </div>
@@ -300,9 +304,9 @@ are rare, depend on timing and are hard to reproduce. Quite often,
 We had previously built
 [a mechanically verified GC for OCaml](/papers/verifiedgc_feb_25.pdf)
 in F* and extracted it to C (Journal of Automated Reasoning, 2025).
-That collector is sequential and targets OCaml 4.14. For the
-concurrency bugs we had spent so much time debugging, I wanted to see
-whether an agent could have found some of them for us.
+That collector is sequential and targets OCaml 4.14. Given that
+we have spent a long time debugging concurrency bugs, I wanted to see
+whether an agent could have found them quickly.
 
 </div>
 </div>
@@ -317,18 +321,19 @@ whether an agent could have found some of them for us.
 
 <div class="talk-text" markdown="1">
 
-I first asked the agents to audit the C code. They read the runtime and report suspects, and before we
-file anything, each suspect has to be reproduced on the real runtime.
+I first asked the agents to audit the C code. The agent will read the runtime and report suspects. The agent will
+try to reproduce the bug in the runtime on a real execution. We also try to
+ensure that the bugs are not using anything that's not admitted by
+the documentation. If the bug is still there, then we file it.
 
 The first filings, between 5 and 12 November, came from DeepSeek v4.1
 Flash (20 public, 10 private) and Kimi K3.1 Pro (2 public, 3
-private). These are real bugs, but most of them are sequential:
-integer overflows, missing checks, mistakes on failure paths. Only 5
+private). These are real bugs, but most of them are sequential. Only 5
 of the 22 public issues were concurrency bugs.
 
 In my experience, Claude and Codex would often decline to do this
 kind of low-level bug hunting, or come back with very little.
-DeepSeek v4.1 Flash did not.
+DeepSeek v4.1 Flash was effective for this sort of work.
 
 </div>
 </div>
@@ -378,7 +383,7 @@ helping out.
 
 <div class="talk-segment" markdown="1">
 
-<figure class="talk-slide">
+<figure class="talk-slide" data-steps="6" tabindex="0">
   <a href="/assets/indics-2026/heisenbug.jpg" aria-label="View slide at full size">
     <img src="/assets/indics-2026/heisenbug.jpg" alt="One heisenbug, ocaml/ocaml#15304: a domain sweeping a weak array reads a dead key, another domain stores a live value into the slot, and the sweep writes none over it. The control writes only if the slot still holds the key." width="1440" height="811" loading="lazy" decoding="async">
   </a>
@@ -397,12 +402,12 @@ is `caml_ephe_clean` in `weak.c`). Before A gets to clear it, domain B
 stores a live value `v` into the same slot using `Weak.set`. Then A
 writes "none" into the slot, without checking whether the slot still
 holds `k`, and B's store is lost. `Weak.get` now returns `None` for a
-value that the program is still holding on to. The fix is to make the
-write conditional: only clear the slot if it still holds `k`. With
-that, the store survives.
+value that the program is still holding on to. The fix was to ensure that
+the write only goes through if the value observed remained the same.
 
-We found this by splitting `caml_ephe_clean` in the model into the
-steps that the C actually takes. Once we did that, the model checker
+We found this by splitting `caml_ephe_clean` into multiple steps,
+where other threads can run in between the steps, matching what the C
+code does. Once we did that, the model checker
 found the 10-step interleaving, and the proof failed at the same
 write.
 
@@ -437,18 +442,17 @@ appeared the day before the talk.
 
 The window for #15304 is a few instructions wide. The model gives
 the interleaving in 10 steps (the sweep reads, the program stores,
-the sweep writes), but running the real program as is didn't
-reproduce the bug.
+the sweep writes). But running the program as is didn't reproduce
+the bug.
 
 So we added a test-only hook that holds the sweep between the read
 and the write. With the hook, 50 out of 50 stores were lost. With the
 same hook and the write made conditional, none of the 50 were lost.
 
 Later, we managed without any hook. With two domains doing 15 million
-stores per run, we lost 3 stores on trunk and 55 on OCaml 5.5.0. Two
-control runs lost none: one used keys that the sweep never rewrites,
-and in the other, the storing domain was the one that allocated the
-array.
+stores per run, we lost 3 stores on trunk and 55 on OCaml 5.5.0. We also ran two controls, and neither lost any stores. In the first,
+the sweep never rewrites the keys. In the second, the domain doing the
+stores is also the one that allocated the array.
 
 </div>
 </div>
@@ -528,9 +532,9 @@ change to one action only rebuilds that action's file.
 
 The Lean model is a state machine. The **sorts** are finite types for
 domains, blocks, key indices, minor-heap slots, threads and stacks.
-The theorems hold for every finite choice, so they are about any
-number of domains and blocks, even though any one run has a fixed
-number. The **world** holds the things that don't change during a
+The proof is parametric in the number of domains, blocks and threads,
+so it holds for any number of them. Model checking, in contrast, only
+explores a small fixed configuration. The **world** holds the things that don't change during a
 run, such as which blocks are ephemerons. The **state** has 24 records
 and 223 fields, named after the runtime variables where there is one
 (the phase, the mark bits, `marking_done` and so on).
@@ -547,7 +551,7 @@ and memory is sequentially consistent.
 
 <div class="talk-segment" markdown="1">
 
-<figure class="talk-slide">
+<figure class="talk-slide" data-steps="3" tabindex="0">
   <a href="/assets/indics-2026/action.jpg" aria-label="View slide at full size">
     <img src="/assets/indics-2026/action.jpg" alt="An action is a guard and an effect: caml_modify storing v into the field of p darkens the old value o, then writes v." width="1440" height="811" loading="lazy" decoding="async">
   </a>
@@ -582,23 +586,19 @@ read and darken the old value, then store the new one.
 
 <div class="talk-text" markdown="1">
 
-What did we prove? The theorems talk about every reachable state of
-the model at the target configuration, which is trunk with the fixes
-we proposed. For the collector itself:
+We prove theorems about every reachable state of the model. The model
+is configured to match trunk with the fixes we proposed.
 
-* **Memory:** nothing reachable in the major heap is freed (the roots
-  being globals, locals and values waiting for a finaliser).
-* **Marking:** when marking ends, every reachable block is marked, and
-  it stays marked through the sweep.
-* **Ephemerons:** if all the keys are marked, the data is marked
-  (#15288); the sweep loses no store (#15304), and it never returns
-  dead or freed data.
-* **Finalisers:** values with a pending finaliser are allocated, and a
-  value registered during marking isn't queued to run in the same
-  cycle.
-* **Minor GC:** a young value that's still held is promoted rather
-  than dropped when it leaves the minor heap, and finalisers never
-  read a freed minor heap.
+For the collector, we prove that nothing reachable in the major heap
+is freed. The roots here are the globals, the locals and the values
+waiting for a finaliser. When marking ends, every reachable block is
+marked, and it stays marked through the sweep. For ephemerons, if all
+the keys are marked, then the data is marked (#15288). The sweep does
+not lose stores (#15304), and never returns dead or freed data. Values
+with a pending finaliser are never freed. A value registered with a
+finaliser during marking is not queued to run in the same cycle. A
+young value that is still held gets promoted when it leaves the minor
+heap, and finalisers never read a freed minor heap.
 
 </div>
 </div>
@@ -613,22 +613,18 @@ we proposed. For the collector itself:
 
 <div class="talk-text" markdown="1">
 
-The same theorem also covers the runtime around the collector:
+We also prove properties about the rest of the runtime. A
+stop-the-world section has at most one leader, and every active domain
+takes part in it. A failed `Domain.spawn` does not leave a count
+behind (#15308). The masterlock has at most one owner. The main thread
+holds the domain lock while it runs. The backup thread holds it only
+when it handles an interrupt. A domain that is stopping has no running
+thread. While a signal is pending, every domain that hasn't terminated
+is either flagged to poll or is already handling it. An exception from
+a signal handler is only raised into an OCaml frame.
 
-* **Stop-the-world:** there's at most one leader, every active domain
-  takes part while a section runs, and a failed `Domain.spawn` leaves
-  no count behind (#15308).
-* **Threads:** the masterlock has at most one owner; the main thread
-  holds the domain lock while it runs, and the backup thread holds it
-  only while handling an interrupt; a domain that is stopping has no
-  running thread.
-* **Signals:** while a signal is pending, every domain that hasn't
-  terminated is either flagged to poll or already acting on it, and
-  an exception from a handler is only ever raised into an OCaml frame.
-
-These are all safety properties about the present state. None of them
-says that a signal is eventually delivered, or that a cycle ever
-completes.
+These are safety properties. We don't prove that a signal is
+eventually delivered, or that a GC cycle completes.
 
 </div>
 </div>
@@ -643,18 +639,18 @@ completes.
 
 <div class="talk-text" markdown="1">
 
-All of these follow from a single theorem, `reachable_inv`. For every
-configuration that satisfies `Config.Safe`, every state reachable in
-the full model satisfies the invariant `Inv`, for any number of
-domains, blocks and threads, after any number of steps, taken in any
-order. (`Config.Safe` has 66 conjuncts over the model's 117 switches,
-and the target configuration satisfies it.)
+All of this follows from one theorem, `reachable_inv`. It says that
+every state reachable in the model satisfies the invariant `Inv`. This
+holds for any number of domains, blocks and threads, and for any number
+of steps in any order. The theorem assumes `Config.Safe`, which has 66
+conjuncts over the 117 switches in the model. The target configuration
+satisfies it.
 
-The invariant has 177 clauses. Only a handful of them are things you
-would care about as a user; the rest are there to make the induction
-go through. With 256 actions, that gives 45,312 proof obligations,
-and all of them are closed. Lean's kernel checks the proof, and there
-is no `sorry`, no added axiom and no external solver.
+The invariant has 177 clauses. Only a few of them are interesting to a
+user. The rest are needed for the induction to go through. With 256
+actions, we get 45,312 proof obligations, and all of them are closed.
+The proof is checked by Lean's kernel. There is no `sorry`, no added
+axiom, and no external solver.
 
 </div>
 </div>
@@ -669,18 +665,17 @@ is no `sorry`, no added axiom and no external solver.
 
 <div class="talk-text" markdown="1">
 
-There's one obligation per action and clause, saying that the action
-preserves the clause. 39,524 of these are frame obligations, where
-the action writes none of the fields that the clause reads, so a
-single lemma per clause takes care of them (we generate these from
-each action's write set). Another 4,229 are automatic: unfold the
-clause, the guard and the effect, and automation closes the goal. The
-remaining 1,559 need a bespoke lemma, written by an agent, that uses
-other clauses of the invariant.
+Each obligation says that an action preserves a clause. 39,524 of
+these are frame obligations. The action does not write any of the
+fields that the clause reads, and one lemma per clause handles all of
+them. We generate these from the write set of each action. 4,229 are
+closed by automation after unfolding the clause, the guard and the
+effect. The remaining 1,559 needed a lemma written by an agent, which
+uses other clauses of the invariant.
 
-This works because most clauses read only a few fields and most
-actions write only a few, so most pairs end up being frames. It also
-means that editing one action only rebuilds that action's file.
+Most clauses read only a few fields and most actions only write a few,
+so most pairs are frames. This also means that editing one action only
+rebuilds that action's file.
 
 </div>
 </div>
@@ -696,11 +691,11 @@ means that editing one action only rebuilds that action's file.
 <div class="talk-text" markdown="1">
 
 The Lean development took 20 days (9 to 28 November) and 1,297
-commits. It's about 377,000 lines of Lean in 7,291 files, though the
-model itself (actions, state and core definitions) is only about
-26,000 lines. Most of the rest is proof: 127,434 lines of generated
-proof assembly, 89,844 lines of proof leaves produced by tools, and
-54,832 lines of bespoke proofs that the agents wrote.
+commits. It is about 377k lines of Lean in 7,291 files. The model
+itself (actions, state and core definitions) is only about 26k lines.
+Most of the rest is proof: 127k lines of generated proof assembly, 90k
+lines of proof leaves produced by tools, and 55k lines of proofs
+written by agents.
 
 </div>
 </div>
@@ -722,11 +717,11 @@ a run that reaches a state violating one of the clauses of the
 invariant. Turning the switch on restores the fix, and the model then
 refuses the same sequence of steps.
 
-For #15288, turning off the switch `set_darkens` gives a 7-step run
-that breaks a clause, and a 10-step run that reaches a
-use-after-free. With the switch on, the same run is refused at step
-5. These runs go through the same `step` function that the theorem
-is about.
+Take #15288. With the switch `set_darkens` off, there is a 7-step run
+that breaks a clause, and a 10-step run that ends in a use-after-free.
+Lean checks both. With the switch on, the same run is refused at step
+5. These runs use the same `step` function that the theorem is
+about.
 
 </div>
 </div>
@@ -741,23 +736,21 @@ is about.
 
 <div class="talk-text" markdown="1">
 
-We counted the new runtime defects found while modelling, by the
-stage at which we found them. There were 50 in all:
+We counted the new runtime defects found while modelling, and where
+they came from. There were 50 in all:
 
-* 28 from design reading, i.e. working out what the model has to say,
-  including for new layers
-* 14 from using the clauses of the invariant as a checklist against
-  the C
+* 28 from reading the design to work out what the model has to say
+* 14 from checking the clauses of the invariant against the C
 * 5 from splitting operations where the C can interleave
-* 2 from model counterexamples
-* 1 from deliberately weakening a guard
-* 0 from the 45,312 proof obligations, and 0 from trace replay,
-  bounded search or independent review
+* 2 from counterexamples found in the model
+* 1 from weakening a guard on purpose
+* none from the 45,312 proof obligations, trace replay, bounded search
+  or independent review
 
-Working out what to model required us to read the C, including parts
-of the runtime that we have not yet proved anything about. Of the 28
-defects found during design reading, 18 are in compaction, `fork` and
-memprof, all still outside the proved model.
+To model a feature, the agent has to read the C, including the parts
+we haven't proved anything about yet. 18 of the 28 defects from design
+reading are in compaction, `fork` and memprof, which are not in the
+proved model.
 
 </div>
 </div>
@@ -807,10 +800,10 @@ proved, because it's false in the runtime too
 during marking is safe because of the snapshot-at-the-beginning
 (SATB) argument, so we dropped the clause.
 
-Similarly, a weak tricolour invariant could not be preserved. Two
-domains can race on a slot, and the second `caml_modify` overwrites a
-value that nobody darkened. So the proof moved to the runtime's own
-argument, which is SATB.
+We also tried a weak tricolour invariant, but it is not preserved.
+Two domains can race on the same slot, and the second `caml_modify`
+overwrites a value that nobody darkened. The runtime relies on SATB
+here, so we moved the proof to SATB as well.
 
 On a branch that adds allocation actions, a further 316 proof steps
 fail, each with a counterexample. We have not found an OCaml defect
@@ -829,17 +822,17 @@ among them.
 
 <div class="talk-text" markdown="1">
 
-The proof checks the agent-written model against its invariant. To
-check the model against the C, we read the code and replay recorded
-runs. Each action cites the lines of C that it models, and an audit
-splits operations wherever another domain could interleave. For each
-known bug, we check that a violation is reachable with the fix switch
-off and that the model refuses the same run with the fix on.
+The proof only tells us that the model satisfies its invariant. It
+does not tell us that the model matches the C. For that, each action
+cites the lines of C it models, and we split operations wherever
+another domain could run in between. For each known bug, we
+check that the model reaches a violation with the fix switched off,
+and refuses the same run with the fix on.
 
-Replaying runs of an instrumented runtime against the model found one
-defect in the model and no runtime bug. A different AI system
-independently reviews every stage; on 27 November alone it made 213
-corrections.
+We also record runs of an instrumented runtime and replay them against
+the model. This found one bug in the model and no bug in the runtime.
+Every stage is reviewed by a different AI system. On 27 November
+alone, it made 213 corrections.
 
 </div>
 </div>
@@ -859,11 +852,11 @@ references, finalisers, stop-the-world sections, creating and
 terminating domains, systhreads and the domain lock, signals and poll
 points, fiber reclamation, and remembered references.
 
-The model assumes sequential consistency, whereas the runtime runs on
-relaxed memory, and we have no theorem relating the model to the C.
-We have not proved that a cycle completes, which matters for #15308
-since it is a hang. The proved model does not yet include compaction
-or memprof, although memprof is modelled on a branch.
+The model assumes sequential consistency, but the runtime runs on
+relaxed memory. We don't have a theorem relating the model to the C.
+We haven't proved that a GC cycle completes, and #15308 is a hang.
+Compaction and memprof are not in the proved model yet. Memprof is
+modelled on a branch.
 
 </div>
 </div>
@@ -880,18 +873,19 @@ or memprof, although memprof is modelled on a branch.
 
 To summarise what I took away from this:
 
-1. Modelling makes agents read code closely. Of the 50 defects found
-   while modelling, 47 came from that reading, 3 from model runs, and
-   none from proofs.
-2. Direct audits found real bugs, but mostly sequential ones (5 of the
-   22 public issues were concurrency bugs).
-3. The proof made us go back to the C. Our model allowed root marking
-   while minor heaps still held blocks, whereas the runtime waits
-   until they are empty.
+1. Modelling forces the agents to read the code closely. Of the 50
+   defects found while modelling, 47 came from reading, 3 from running
+   the model, and none from the proofs.
+2. Asking the agents to audit the code directly also found real bugs,
+   but these were mostly sequential. Only 5 of the 22 public ones were
+   concurrency bugs.
+3. Failed proofs sent us back to the C. Our model marked roots while
+   the minor heaps still had blocks. The runtime waits until they are
+   empty.
 4. To substantiate a bug report and its fix, we need a reliable
    reproducer with a control.
-5. A model failure is a complete, executable run. For #15304, it gave
-   us the interleaving that the reproducer forces.
+5. A failure in the model is a complete run that we can execute. For
+   #15304, it gave us the interleaving that the reproducer forces.
 
 </div>
 </div>
@@ -933,20 +927,20 @@ Flash, since Codex and Claude stopped on their safeguards.
 
 <div class="talk-text" markdown="1">
 
-The agents found a new
-instance of a Meltdown-style transient: a load that physical memory
-protection denies still writes the secret to a register, and the
-instructions that depend on it leak the secret through bus addresses.
+The agents found a new instance of a Meltdown-style transient. A load
+that is denied by physical memory protection still writes the secret
+to a register. The instructions that depend on it then leak the secret
+through bus addresses.
 It was reproduced on Verilator with two programs that differ only in
 the secret. The root cause is the same as in
 [BOOM #715](https://github.com/riscv-boom/riscv-boom/issues/715) and
-IntroSpectre, but this variant had not been reported before. In the
-control, an integer chain replaces the floating-point chain, and the
+IntroSpectre, but this variant had not been reported before. In the control,
+we replace the floating-point chain with an integer chain, and the
 dependent request is killed before it issues.
 
-The specification had a problem of its own. Under its reset premise,
-the refill overwrites the secret byte in both copies, so the property
-as written holds vacuously.
+The specification also had a problem. With the reset premise it
+assumes, the refill overwrites the secret byte in both copies. So the
+property, as written, holds vacuously.
 
 </div>
 </div>
