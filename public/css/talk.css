@@ -79,3 +79,35 @@
     padding-right: 1.25rem;
   }
 }
+
+/* Build-step controls for slides with data-steps (public/js/talk-steps.js). */
+.talk-columns .talk-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.talk-columns .talk-steps button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0.2rem 0.7rem;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.talk-columns .talk-steps button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.talk-columns .talk-steps span {
+  min-width: 3rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
