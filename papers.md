@@ -36,6 +36,12 @@ See [Google Scholar](https://scholar.google.co.uk/citations?user=Kc2cHqYAAAAJ&hl
      [Effectively Composing Concurrency Libraries](papers/composable_concurrency.pdf)  
      *July 2023*  
 
+### 2027
+
+  *  <div id="chainsec27"/> Sai Venkata Krishnan, Chester Rebeiro, KC Sivaramakrishnan<br>
+     [WICKET: Confining C Dependencies in Memory-Safe Languages](papers/wicket_chainsec_2027.pdf)<br>
+     *Accepted talk, 1st Workshop on Software Supply Chain Security (ChainSEC), 2027*
+
 ### 2026
 
   *  <div id="papoc26"/> Pranav Ramesh, Vimala Soundarapandian, KC Sivaramakrishnan  
