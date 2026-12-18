@@ -38,6 +38,10 @@ See [Google Scholar](https://scholar.google.co.uk/citations?user=Kc2cHqYAAAAJ&hl
 
 ### 2027
 
+  *  <div id="seet27"/> Sai Venkata Krishnan, Vimala Soundarapandian, KC Sivaramakrishnan, Aalok Thakkar<br>
+     [On Building and Delivering a Zero-Install Functional Programming MOOC](papers/ocaml_seet_2027.pdf)<br>
+     *Accepted, 49th International Conference on Software Engineering, Software Engineering Education and Training (ICSE SEET), 2027*
+
   *  <div id="chainsec27"/> Sai Venkata Krishnan, Chester Rebeiro, KC Sivaramakrishnan<br>
      [WICKET: Confining C Dependencies in Memory-Safe Languages](papers/wicket_chainsec_2027.pdf)<br>
      *Accepted talk, 1st Workshop on Software Supply Chain Security (ChainSEC), 2027*
