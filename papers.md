@@ -29,7 +29,7 @@ See [Google Scholar](https://scholar.google.co.uk/citations?user=Kc2cHqYAAAAJ&hl
 
 ### Working drafts
 
-  *  <div id="tallyguard_draft0125"/> Athish Pranav Dharmalingam, Sai Venkata Krishnan, KC Sivaramakrishnan, N.S. Narayanaswamy  
+  *  <div id="tallyguard_draft0125"/> Athish Pranav Dharmalingam, Sai Venkata Krishnan Rajeswari Sridevi, KC Sivaramakrishnan, N.S. Narayanaswamy<br>
      [TallyGuard: Privacy Preserving Tallied-as-cast Guarantee](papers/tallyguard_jan_25.pdf)  
      *Jan 2025*  
   *  <div id="picos_draft0723"/> Deepali Ande, Sudha Parimala, KC Sivaramakrishnan  
@@ -38,11 +38,11 @@ See [Google Scholar](https://scholar.google.co.uk/citations?user=Kc2cHqYAAAAJ&hl
 
 ### 2027
 
-  *  <div id="seet27"/> Sai Venkata Krishnan, Vimala Soundarapandian, KC Sivaramakrishnan, Aalok Thakkar<br>
+  *  <div id="seet27"/> Sai Venkata Krishnan Rajeswari Sridevi, Vimala Soundarapandian, KC Sivaramakrishnan, Aalok Thakkar<br>
      [On Building and Delivering a Zero-Install Functional Programming MOOC](papers/ocaml_seet_2027.pdf)<br>
      *Accepted, 49th International Conference on Software Engineering, Software Engineering Education and Training (ICSE SEET), 2027*
 
-  *  <div id="chainsec27"/> Sai Venkata Krishnan, Chester Rebeiro, KC Sivaramakrishnan<br>
+  *  <div id="chainsec27"/> Sai Venkata Krishnan Rajeswari Sridevi, Chester Rebeiro, KC Sivaramakrishnan<br>
      [WICKET: Confining C Dependencies in Memory-Safe Languages](papers/wicket_chainsec_2027.pdf)<br>
      *Accepted talk, 1st Workshop on Software Supply Chain Security (ChainSEC), 2027*
 
@@ -51,7 +51,7 @@ See [Google Scholar](https://scholar.google.co.uk/citations?user=Kc2cHqYAAAAJ&hl
   *  <div id="papoc26"/> Pranav Ramesh, Vimala Soundarapandian, KC Sivaramakrishnan  
      [Sal: Multi-modal verification of Replicated Data Types](papers/sal_jan26.pdf)  
      *[Principles and Practice of Consistency for Distributed Data (PaPoC), 2026](https://papoc-workshop.github.io/2026/)*  
-  *  <div id="asiaccs26"/> Sai Venkata Krishnan, Arjun Menon, Chester Rebeiro, KC Sivaramakrishnan  
+  *  <div id="asiaccs26"/> Sai Venkata Krishnan Rajeswari Sridevi, Arjun Menon, Chester Rebeiro, KC Sivaramakrishnan<br>
      [FIDES: End-to-end Compartments for Mixed-language Systems](papers/fides_asiaccs_2026.pdf)  
      *[ACM Asia Conference on Computer and Communications Security (AsiaCCS), 2026](https://asiaccs2026.cse.iitkgp.ac.in/)*  
 
