@@ -39,7 +39,7 @@ using the canopy height map and the
 
 Here is [the walk from Vivekananda College to Mylapore Temple](https://shade-clock.kc-7c7.workers.dev/?city=chennai&date=2026-12-30&time=12%3A00&from=13.041227561588576%2C80.26465341347514&fromName=Map+pin+%2813.04123%2C+80.26465%29&to=13.033474248353205%2C80.27031945932428&toName=Map+pin+%2813.03347%2C+80.27032%29)
 at noon on 30 December. I'd have to walk an extra 20 metres to
-save myself about three minutes in the sun. I'll take that :-)
+save myself about three minutes in the sun. I'll take that.
 
 ![The shortest and shade-seeking walks from Vivekananda College to Mylapore Temple at noon](/assets/shade-clock-mylapore.png)
 
@@ -112,7 +112,7 @@ of [OxCaml](https://oxcaml.org/) with refinement types. The
 [proof](https://github.com/fplaunchpad/shade-clock/blob/f0792869617604dff87166a85cc79c26a813b698/city/hybrid/route_proofs.ml#L66) is a recursive OCaml function.
 The induction is on the number of edges in the walk. For kicks,
 I got the agent to relax the inequality above by a millimetre.
-Vox promptly complained about a walk with a single edge :-)
+Vox promptly complained about a walk with a single edge.
 
 What about the shade? Let `D` be the distance walked in millimetres
 and `t` the time spent in the sun in milliseconds. We run Dijkstra's
