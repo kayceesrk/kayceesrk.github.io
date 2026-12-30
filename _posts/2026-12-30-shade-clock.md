@@ -50,9 +50,10 @@ As it happens, the entire user base also works on program
 verification. So I got the agent to see how much of Shade Clock
 we could verify using [Vox](https://lab.julesjacobs.com/vox/talk/#00-title/0) :-)
 
-I'm only half joking. I wouldn't have spent the time to *build*
-this app, let alone verify it. What if the additional cost of
-verification came down to a small constant?
+Coding agents have made it cheap enough for me to build an app
+just to decide which way to walk to the temple. Can they bring
+down the cost of formal verification to the point where it's
+worth verifying even this app?
 
 We've been thinking about this in the context of the
 [CoreStack backend](https://github.com/fplaunchpad/core-stack-backend).
