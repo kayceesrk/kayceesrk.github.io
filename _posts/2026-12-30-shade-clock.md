@@ -36,11 +36,12 @@ using the canopy height map and the
 [paths](https://wiki.openstreetmap.org/wiki/Tag:highway%3Dfootway) and
 [buildings](https://wiki.openstreetmap.org/wiki/Key:building) from
 [OpenStreetMap](https://www.openstreetmap.org/#map=15/12.991/80.235).
-Here is the walk from the main gate of [IIT Madras](https://www.iitm.ac.in/)
-to the Shopping Complex at 4:30 pm. You can play with the
-[time of day](https://shade-clock.kc-7c7.workers.dev/campus).
 
-![Two walks from the main gate of IIT Madras to the Shopping Complex](/assets/shade-clock-campus.png)
+Here is [the walk from Vivekananda College to Mylapore Temple](https://shade-clock.kc-7c7.workers.dev/?city=chennai&date=2026-12-30&time=12%3A00&from=13.041227561588576%2C80.26465341347514&fromName=Map+pin+%2813.04123%2C+80.26465%29&to=13.033474248353205%2C80.27031945932428&toName=Map+pin+%2813.03347%2C+80.27032%29)
+at noon on 30 December. I'd have to walk an extra 20 metres to
+save myself about three minutes in the sun. I'll take that :-)
+
+![The shortest and shade-seeking walks from Vivekananda College to Mylapore Temple at noon](/assets/shade-clock-mylapore.png)
 
 *Basemap © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).*
 
@@ -70,12 +71,15 @@ But that's for a separate post.
 So how much of this is
 [verification theatre](https://eprint.iacr.org/2026/192)?
 
-For a walk in Besant Nagar at 2 pm, the route suggested by Shade
-Clock has me walking in the sun for 117 seconds. Suppose I'm
-willing to walk up to 35% more than the shortest path. Could I
-have got away with a minute in the sun? The answer, according to
-our model, is no. *Any* such walk would have me out in the sun
-for at least 109.59 seconds.
+Could I do much better by taking yet another route to the temple?
+Suppose I'm willing to walk up to 35% more than the shortest path.
+That gives me just over 2 km to play with.
+
+For each stretch of road, let's fix the time spent in the sun to
+the midpoint of the two estimates we get by varying the heights of
+the trees and buildings. The suggested walk gets me about 10 minutes
+and 5 seconds in the sun. The best I could hope to save by taking
+*any* other walk within my budget is another 27 seconds.
 
 How does one check this? Consider the simpler problem of convincing
 you that the shortest path from A to B is 1 km long. I can show
@@ -116,7 +120,9 @@ algorithm six times, minimising `8 * D + k * t` for six different
 values of `k`. Each run gives us a [lower bound](https://github.com/fplaunchpad/shade-clock/blob/f0792869617604dff87166a85cc79c26a813b698/city/hybrid/route_proofs.ml#L171)
 on this sum for *any* walk. Since I've told you how far I'm willing
 to walk, you can work out a lower bound on `t`. We take the best
-of the six bounds. This is where the 109.59 seconds came from.
+of the six bounds. For the walk to the temple,
+this works out to 577.788 seconds. Subtract this from the 604.556
+seconds for the suggested walk and you get the 27 seconds above.
 
 We initially did the proof in
 [Lean](https://lean-lang.org/). I was curious whether we could do
