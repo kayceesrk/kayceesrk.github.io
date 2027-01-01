@@ -94,12 +94,7 @@ shade costs me a hundred metres. At 1.25 m/s, a hundred metres
 in the sun takes 80 seconds and hence costs me
 `100 + 20 × 80 = 1,700` metres. I really don't like the sun.
 
-My budget is on the actual distance walked. Take the shortest distance
-from the college to the start of a road, add the length of the
-road and the shortest distance from its other end to the temple.
-If that's over budget, out it goes.
-
-On the remaining roads I use [Dijkstra's algorithm](https://www.cs.cornell.edu/courses/cs312/2007sp/lectures/lec26.html)
+I can now use [Dijkstra's algorithm](https://www.cs.cornell.edu/courses/cs312/2007sp/lectures/lec26.html)
 to find the cheapest walk, including the penalty. For the
 moment I'll let it be as long as it likes.
 
@@ -159,11 +154,11 @@ where the lengths are in metres. Pick your favourite path from A
 to B and add up the inequalities. The intermediate terms cancel
 out and you get that the path is *at least* 1 km long.
 
-Dijkstra's algorithm computes `d` for us anyway. Run it again
-on the remaining roads with the penalty added to each length.
-This time the entry for the temple is 13,558.057 metres.
-The very same argument tells us that no walk on those roads
-can cost less.
+Dijkstra's algorithm computes `d` for us anyway. Add the
+penalty to the length of each road and run it again. This
+time the entry for the temple is 13,558.057 metres. The very
+same argument tells us that no walk within budget can cost
+less.
 
 I had asked the agent why we couldn't just prove Dijkstra's
 algorithm correct once and for all. But where in the proof
@@ -183,9 +178,13 @@ The [certificate](https://github.com/fplaunchpad/shade-clock/blob/main/CERTIFICA
 for the trip to the temple is about 370 KB. It contains the
 relevant bit of the road network, the two walks in the
 screenshot and three arrays like `d`. Two give lower bounds on
-distances from the college and to the temple. These justify
-the roads we ruled out. The third gives the lower bound on the
-cost with the penalty.
+distances from the college and to the temple. The third gives
+the lower bound on the cost with the penalty.
+
+Why bother with the first two arrays? If even the shortest
+walk via a particular road is over budget, I don't care how
+shady it is. The two arrays let you check which roads we can
+safely ignore.
 
 Notice that the walk I couldn't take isn't in the file.
 To convince you that no walk costs less than 13,558.057 metres,
