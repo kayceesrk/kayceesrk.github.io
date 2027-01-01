@@ -88,11 +88,18 @@ rounding. Multiply by 1.35 and round down to the nearest
 millimetre. I can walk 2,002.311 metres. That's half a
 kilometre more than Shade Clock suggests.
 
-Here's a trick. Suppose I charge myself a penalty of 20 metres
-for every second I spend in the sun. A hundred metres in the
-shade costs me a hundred metres. At 1.25 m/s, a hundred metres
-in the sun takes 80 seconds and hence costs me
-`100 + 20 × 80 = 1,700` metres. I really don't like the sun.
+I've already picked my walk. What I'd like to know now is how
+much time I'll have to spend in the sun however cleverly I
+choose my walk.
+
+Here's a trick. I get to make up a price for sunshine. Any
+positive price will do for the proof, though some give better
+bounds than others. Let's try 20 metres for every second in
+the sun.
+
+A hundred metres in the shade costs me a hundred metres. At
+1.25 m/s, a hundred metres in the sun takes 80 seconds and
+hence costs me `100 + 20 × 80 = 1,700` metres.
 
 I can now use [Dijkstra's algorithm](https://www.cs.cornell.edu/courses/cs312/2007sp/lectures/lec26.html)
 to find the cheapest walk, including the penalty. For the
@@ -130,8 +137,7 @@ I was hoping to save another five minutes. Going by the
 midpoints, I can save **at most another 27 seconds**. For all
 I know, I'm already taking the best walk.
 
-Where did the penalty of 20 metres per second come from? I
-tried [six different penalties](https://github.com/fplaunchpad/shade-clock/blob/c285954541d6d86fabeafeccd8247397cb381c28/city/route_certificate.py#L14).
+Why 20? I tried [six different penalties](https://github.com/fplaunchpad/shade-clock/blob/c285954541d6d86fabeafeccd8247397cb381c28/city/route_certificate.py#L14).
 Each gives me a [lower bound](https://github.com/fplaunchpad/shade-clock/blob/f0792869617604dff87166a85cc79c26a813b698/city/hybrid/route_proofs.ml#L171)
 on the time in the sun for *all* walks within budget. For this
 trip, 20 gave me the best bound.
